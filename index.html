@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdf6ec">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="やること">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>やること</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23fdf6ec'/%3E%3Ctext x='50%25' y='58%25' font-size='110' text-anchor='middle' dominant-baseline='middle'%3E📝%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #fdf6ec; --paper: #fffaf2; --ink: #3d2f24; --ink-soft: #7a6452;
+    --line: #e8d9c0; --accent: #d97757; --accent-soft: #f5d9c8;
+    --green: #87a96b; --rose: #c97b6e; --sun: #e8b04a;
+  }
+  html, body {
+    background: var(--bg); color: var(--ink);
+    font-family: 'Zen Maru Gothic', system-ui, sans-serif;
+    min-height: 100vh; overscroll-behavior-y: contain;
+  }
+  body {
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(217, 119, 87, 0.04) 0, transparent 40%),
+      radial-gradient(circle at 85% 75%, rgba(135, 169, 107, 0.05) 0, transparent 40%);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(120px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  }
+  .wrap { max-width: 540px; margin: 0 auto; padding: 24px 20px 0; }
+
+  header { text-align: center; padding: 12px 0 24px; }
+  .date {
+    font-family: 'Caveat', cursive; font-size: 22px;
+    color: var(--ink-soft); letter-spacing: 0.5px;
+  }
+  h1 { font-size: 32px; font-weight: 700; margin-top: 4px; letter-spacing: 0.04em; }
+  h1 .accent { color: var(--accent); }
+
+  .progress-card {
+    background: var(--paper); border: 1.5px solid var(--line);
+    border-radius: 22px; padding: 18px 20px; margin-bottom: 20px;
+    box-shadow: 0 2px 0 var(--line);
+  }
+  .progress-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .progress-label { font-size: 13px; color: var(--ink-soft); letter-spacing: 0.05em; }
+  .progress-count { font-family: 'Caveat', cursive; font-size: 26px; font-weight: 700; color: var(--accent); }
+  .progress-bar {
+    height: 8px; background: var(--bg); border-radius: 999px;
+    overflow: hidden; border: 1px solid var(--line);
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--sun), var(--accent));
+    border-radius: 999px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); width: 0;
+  }
+
+  .section { margin-bottom: 22px; }
+  .section-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; }
+  .section-num {
+    font-family: 'Caveat', cursive; font-size: 24px; font-weight: 700; line-height: 1;
+    width: 36px; height: 36px; display: grid; place-items: center;
+    border-radius: 50%; flex-shrink: 0;
+  }
+  .s1 .section-num { background: var(--accent-soft); color: var(--accent); }
+  .s2 .section-num { background: #dde9f2; color: #4a7ba8; }
+  .s3 .section-num { background: #dfead0; color: var(--green); }
+  .s4 .section-num { background: #fae8ce; color: #b8862e; }
+  .s5 .section-num { background: #ead7e8; color: #8e4f86; }
+
+  .section-title { font-size: 16px; font-weight: 700; }
+  .section-meta { font-size: 12px; color: var(--ink-soft); margin-left: auto; flex-shrink: 0; }
+
+  .task-list {
+    background: var(--paper); border: 1.5px solid var(--line);
+    border-radius: 18px; overflow: hidden; box-shadow: 0 2px 0 var(--line);
+  }
+  .task {
+    display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px;
+    border-bottom: 1px dashed var(--line); cursor: pointer; user-select: none;
+    transition: background 0.2s; min-height: 60px;
+  }
+  .task:last-child { border-bottom: none; }
+  .task:active { background: rgba(217, 119, 87, 0.06); }
+
+  .checkbox {
+    flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid var(--ink-soft); margin-top: 1px; display: grid; place-items: center;
+    transition: all 0.25s; background: transparent;
+  }
+  .checkbox::after {
+    content: ''; width: 12px; height: 7px;
+    border-left: 2.5px solid white; border-bottom: 2.5px solid white;
+    transform: rotate(-45deg) translate(2px, -1px) scale(0); transition: transform 0.2s;
+  }
+  .task.done .checkbox { background: var(--green); border-color: var(--green); }
+  .task.done .checkbox::after { transform: rotate(-45deg) translate(2px, -1px) scale(1); }
+
+  .task-body { flex: 1; padding-top: 2px; }
+  .task-label { font-size: 15px; line-height: 1.5; color: var(--ink); transition: all 0.3s; }
+  .task.done .task-label { color: var(--ink-soft); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .task-note { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+  .urgent {
+    display: inline-block; background: var(--rose); color: white;
+    font-size: 10px; padding: 2px 7px; border-radius: 4px;
+    margin-left: 6px; font-weight: 700; vertical-align: middle;
+  }
+
+  .footnote {
+    font-size: 12px; color: var(--ink-soft); padding: 10px 18px;
+    background: rgba(232, 217, 192, 0.25); border-top: 1px dashed var(--line); line-height: 1.5;
+  }
+
+  .add-task-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 14px; border: none; background: transparent;
+    color: var(--ink-soft); font-family: inherit; font-size: 14px;
+    cursor: pointer; border-top: 1px dashed var(--line); transition: background 0.2s;
+  }
+  .add-task-btn:active { background: rgba(217, 119, 87, 0.06); }
+  .add-task-btn .plus-icon {
+    width: 22px; height: 22px; border-radius: 50%; border: 1.5px dashed var(--ink-soft);
+    display: grid; place-items: center; font-size: 16px; line-height: 1;
+  }
+
+  .add-form {
+    display: none; padding: 12px 16px; border-top: 1px dashed var(--line);
+    gap: 8px; align-items: center;
+  }
+  .add-form.open { display: flex; }
+  .add-form input {
+    flex: 1; border: 1.5px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; font-family: inherit; font-size: 14px;
+    background: var(--bg); color: var(--ink); outline: none;
+  }
+  .add-form input:focus { border-color: var(--accent); }
+  .add-form button {
+    background: var(--accent); color: white; border: none;
+    padding: 10px 16px; border-radius: 10px; font-family: inherit;
+    font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .add-form button:active { opacity: 0.8; }
+
+  .delete-btn {
+    flex-shrink: 0; width: 24px; height: 24px; border: none; background: transparent;
+    color: var(--ink-soft); font-size: 16px; cursor: pointer; opacity: 0;
+    transition: opacity 0.2s; display: grid; place-items: center; margin-top: 1px;
+  }
+  .task:hover .delete-btn, .task:active .delete-btn { opacity: 0.6; }
+  .task .delete-btn:hover { opacity: 1; color: var(--rose); }
+
+  .reset-bar {
+    position: fixed; bottom: env(safe-area-inset-bottom); left: 0; right: 0;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 60%, transparent);
+    display: flex; justify-content: center; z-index: 10;
+  }
+  .reset-btn {
+    background: var(--paper); border: 1.5px solid var(--line); color: var(--ink-soft);
+    font-family: inherit; font-size: 13px; padding: 10px 20px; border-radius: 999px;
+    cursor: pointer; box-shadow: 0 2px 0 var(--line); transition: all 0.15s;
+  }
+  .reset-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
+
+  .praise {
+    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #fffaf2; border: 2.5px solid #2d5a3d; border-radius: 20px;
+    padding: 14px 18px 14px 64px;
+    box-shadow: 0 6px 0 #2d5a3d, 0 12px 24px rgba(0,0,0,0.12);
+    max-width: calc(100vw - 32px); width: 360px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 100;
+  }
+  .praise.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .praise::before {
+    content: ''; position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 42px; height: 42px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #f5d76e 0%, #e8b04a 60%, #c89030 100%);
+    box-shadow: inset -3px -3px 0 rgba(0,0,0,0.08);
+  }
+  .praise::after {
+    content: '🦁'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 42px; height: 42px; display: grid; place-items: center; font-size: 30px; line-height: 1;
+  }
+  .praise-name { font-size: 11px; color: #2d5a3d; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 2px; }
+  .praise-msg { font-size: 14px; color: var(--ink); line-height: 1.5; font-weight: 500; }
+
+  .grand-praise {
+    position: fixed; inset: 0; background: rgba(45, 90, 61, 0.85);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: none; place-items: center; z-index: 200; padding: 20px;
+  }
+  .grand-praise.show { display: grid; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .grand-card {
+    background: #fffaf2; border-radius: 24px; padding: 32px 24px 24px;
+    text-align: center; max-width: 380px; width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3); animation: pop 0.5s 0.1s both;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.8); opacity: 0; }
+    60% { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .grand-lion { font-size: 64px; margin-bottom: 12px; display: inline-block; animation: bounce 1.2s infinite; }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .grand-title { font-family: 'Caveat', cursive; font-size: 32px; color: #2d5a3d; font-weight: 700; margin-bottom: 8px; }
+  .grand-msg { font-size: 16px; color: var(--ink); line-height: 1.6; margin-bottom: 20px; white-space: pre-wrap; }
+  .grand-close {
+    background: #2d5a3d; color: white; border: none;
+    padding: 12px 28px; border-radius: 999px;
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 3px 0 #1d3d28;
+  }
+  .grand-close:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d3d28; }
+
+  @media (max-width: 380px) {
+    h1 { font-size: 28px; }
+    .task-label { font-size: 14px; }
+    .wrap { padding: 18px 16px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="date" id="today"></div>
+    <h1>やる<span class="accent">こと</span></h1>
+  </header>
+
+  <div class="progress-card">
+    <div class="progress-row">
+      <span class="progress-label">きょうのしんちょく</span>
+      <span class="progress-count"><span id="done-num">0</span> / <span id="total-num">0</span></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="bar"></div></div>
+  </div>
+
+  <!-- 1. 引越し・契約まわり -->
+  <div class="section s1">
+    <div class="section-head">
+      <span class="section-num">1</span>
+      <span class="section-title">引越し・契約まわり</span>
+      <span class="section-meta">期日あり</span>
+    </div>
+    <div class="task-list">
+      <div class="task" data-id="t1"><div class="checkbox"></div><div class="task-body"><div class="task-label">APEXメール返信<span class="urgent">急</span></div></div></div>
+      <div class="task" data-id="t2"><div class="checkbox"></div><div class="task-body"><div class="task-label">引越し契約開始日を決めて賃貸メール返信<span class="urgent">急</span></div></div></div>
+      <div class="task" data-id="t3"><div class="checkbox"></div><div class="task-body"><div class="task-label">引越し、次に何するかチェック</div><div class="task-note">手続き・段取り確認</div></div></div>
+      <div class="task" data-id="t4"><div class="checkbox"></div><div class="task-body"><div class="task-label">視認性あるカレンダーに予定を入れる</div></div></div>
+      <div class="task" data-id="t5"><div class="checkbox"></div><div class="task-body"><div class="task-label">引越し荷づくり</div></div></div>
+      <div class="task" data-id="t6"><div class="checkbox"></div><div class="task-body"><div class="task-label">引越しそうじ</div></div></div>
+      <div class="footnote">👉 期日あるやつが最優先。メール2件をまず片付ける</div>
+      <button class="add-task-btn" data-section="s1"><span class="plus-icon">+</span>追加</button>
+      <div class="add-form" data-section="s1"><input type="text" placeholder="タスクを入力…" enterkeyhint="done"><button>追加</button></div>
+    </div>
+  </div>
+
+  <!-- 2. ブログ・SNS戦略インプット -->
+  <div class="section s2">
+    <div class="section-head">
+      <span class="section-num">2</span>
+      <span class="section-title">戦略インプット</span>
+      <span class="section-meta">読む・まとめる</span>
+    </div>
+    <div class="task-list">
+      <div class="task" data-id="t7"><div class="checkbox"></div><div class="task-body"><div class="task-label">はろさんブログ戦略を実践、視認性よくまとめる</div></div></div>
+      <div class="task" data-id="t8"><div class="checkbox"></div><div class="task-body"><div class="task-label">X戦略記事を読む</div></div></div>
+      <div class="task" data-id="t9"><div class="checkbox"></div><div class="task-body"><div class="task-label">華金サイゼさん戦略を読む</div><div class="task-note">初期X投稿もまねする</div></div></div>
+      <div class="task" data-id="t10"><div class="checkbox"></div><div class="task-body"><div class="task-label">SNS戦略を視認性よくまとめる</div></div></div>
+      <button class="add-task-btn" data-section="s2"><span class="plus-icon">+</span>追加</button>
+      <div class="add-form" data-section="s2"><input type="text" placeholder="タスクを入力…" enterkeyhint="done"><button>追加</button></div>
+    </div>
+  </div>
+
+  <!-- 3. SNS実践 -->
+  <div class="section s3">
+    <div class="section-head">
+      <span class="section-num">3</span>
+      <span class="section-title">SNS実践</span>
+      <span class="section-meta">アウトプット</span>
+    </div>
+    <div class="task-list">
+      <div class="task" data-id="t11a"><div class="checkbox"></div><div class="task-body"><div class="task-label">Xはじめる</div></div></div>
+      <div class="task" data-id="t11b"><div class="checkbox"></div><div class="task-body"><div class="task-label">Threadsはじめる</div></div></div>
+      <div class="task" data-id="t11c"><div class="checkbox"></div><div class="task-body"><div class="task-label">Instagramはじめる</div></div></div>
+      <div class="task" data-id="t12"><div class="checkbox"></div><div class="task-body"><div class="task-label">リール作る</div></div></div>
+      <button class="add-task-btn" data-section="s3"><span class="plus-icon">+</span>追加</button>
+      <div class="add-form" data-section="s3"><input type="text" placeholder="タスクを入力…" enterkeyhint="done"><button>追加</button></div>
+    </div>
+  </div>
+
+  <!-- 4. ブログ作業 -->
+  <div class="section s4">
+    <div class="section-head">
+      <span class="section-num">4</span>
+      <span class="section-title">ブログ作業</span>
+      <span class="section-meta">投稿</span>
+    </div>
+    <div class="task-list">
+      <div class="task" data-id="t13"><div class="checkbox"></div><div class="task-body"><div class="task-label">運動会とかの表入り投稿</div></div></div>
+      <div class="task" data-id="t14"><div class="checkbox"></div><div class="task-body"><div class="task-label">エリア別投稿</div></div></div>
+      <button class="add-task-btn" data-section="s4"><span class="plus-icon">+</span>追加</button>
+      <div class="add-form" data-section="s4"><input type="text" placeholder="タスクを入力…" enterkeyhint="done"><button>追加</button></div>
+    </div>
+  </div>
+
+  <!-- 5. クロコ確認 -->
+  <div class="section s5">
+    <div class="section-head">
+      <span class="section-num">5</span>
+      <span class="section-title">クロコ使い方チェック</span>
+      <span class="section-meta">確認</span>
+    </div>
+    <div class="task-list">
+      <div class="task" data-id="t15"><div class="checkbox"></div><div class="task-body"><div class="task-label">クロコの使い方、合ってるかチェック</div></div></div>
+      <div class="task" data-id="t16"><div class="checkbox"></div><div class="task-body"><div class="task-label">クロコ × ブログ、使い方チェック</div></div></div>
+      <button class="add-task-btn" data-section="s5"><span class="plus-icon">+</span>追加</button>
+      <div class="add-form" data-section="s5"><input type="text" placeholder="タスクを入力…" enterkeyhint="done"><button>追加</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="reset-bar">
+  <button class="reset-btn" id="reset">ぜんぶリセット</button>
+</div>
+
+<div class="praise" id="praise">
+  <div class="praise-name">両学長</div>
+  <div class="praise-msg" id="praise-msg"></div>
+</div>
+
+<div class="grand-praise" id="grand">
+  <div class="grand-card">
+    <div class="grand-lion">🦁</div>
+    <div class="grand-title">よくやった、自由人！</div>
+    <div class="grand-msg" id="grand-msg"></div>
+    <button class="grand-close" id="grand-close">ありがとう学長</button>
+  </div>
+</div>
+
+<!-- リセット確認ダイアログ -->
+<div class="grand-praise" id="reset-dialog">
+  <div class="grand-card">
+    <div style="font-size:48px;margin-bottom:8px;">🔄</div>
+    <div class="grand-title" style="color:var(--accent);">リセットする？</div>
+    <div class="grand-msg">チェックを全部はずすよ。<br>ほんまにええんか？</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="grand-close" id="reset-no" style="background:var(--paper);color:var(--ink-soft);border:1.5px solid var(--line);box-shadow:0 2px 0 var(--line);">やめとく</button>
+      <button class="grand-close" id="reset-yes" style="background:var(--rose);box-shadow:0 3px 0 #8a4a40;">リセット</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const d = new Date();
+  const days = ['日','月','火','水','木','金','土'];
+  document.getElementById('today').textContent =
+    `${d.getMonth()+1}月${d.getDate()}日 (${days[d.getDay()]})`;
+
+  const STORAGE_KEY = 'todo-v2-' + d.toISOString().slice(0,10);
+  const CUSTOM_TASKS_KEY = 'todo-custom-tasks';
+
+  let customTasks = [];
+  try { customTasks = JSON.parse(localStorage.getItem(CUSTOM_TASKS_KEY) || '[]'); } catch(e) { customTasks = []; }
+
+  customTasks.forEach(ct => {
+    const section = document.querySelector('.' + ct.section + ' .task-list');
+    if (section) {
+      const addBtn = section.querySelector('.add-task-btn');
+      const taskEl = createTaskElement(ct.id, ct.label, true);
+      section.insertBefore(taskEl, addBtn);
+    }
+  });
+
+  function getTotal() { return document.querySelectorAll('.task').length; }
+  document.getElementById('total-num').textContent = getTotal();
+
+  function createTaskElement(id, label, isCustom) {
+    const task = document.createElement('div');
+    task.className = 'task';
+    task.dataset.id = id;
+    if (isCustom) task.dataset.custom = '1';
+    task.innerHTML =
+      '<div class="checkbox"></div>' +
+      '<div class="task-body"><div class="task-label">' + escapeHtml(label) + '</div></div>' +
+      (isCustom ? '<button class="delete-btn" title="削除">×</button>' : '');
+    bindTask(task);
+    if (isCustom) {
+      const delBtn = task.querySelector('.delete-btn');
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        task.remove();
+        customTasks = customTasks.filter(ct => ct.id !== id);
+        try { localStorage.setItem(CUSTOM_TASKS_KEY, JSON.stringify(customTasks)); } catch(e) {}
+        delete state[id];
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+        document.getElementById('total-num').textContent = getTotal();
+        update();
+      });
+    }
+    return task;
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { state = {}; }
+
+  const PRAISES = [
+    'ええやん、ええやん〜！その調子や！',
+    '行動してるやん、めっちゃええで！',
+    '小さな一歩が、自由への一歩やで！',
+    'やるやん〜、ナイス行動！',
+    'おっ、ちゃんと手ぇ動かしとるな！えらい！',
+    'その積み重ねが資産になるんやで〜',
+    '今日も一歩、自由に近づいたな！',
+    'ほな次いこか〜、その調子や！',
+    'やるかやらんかや。お前さん、やっとるで！',
+    'コツコツが勝つコツや！ええ感じやん！',
+    'はい、これで人生ちょっと豊かになったな！',
+    '行動できる人は強いで〜、ほんま！',
+    'ナイスや〜、自分で決めて自分で動く、最高やん！',
+    'おぉ、ちゃんと前に進んどる！すばらしい！',
+    '小さな勝利の積み重ねやで、それ！',
+    'やったやん、自分をほめたれ〜！'
+  ];
+
+  const GRAND_MSGS = [
+    'ぜんぶ片付けたんか〜！\nお前さん、ほんまよう頑張ったな。\n今日のお前さんは、めっちゃええ仕事した。',
+    'やりきったやん！\n一歩ずつ積み上げた今日の行動が、\n未来のお前さんを助けるんやで。',
+    'はい、今日も小さな自由を勝ち取ったな！\n胸張って休んでええで〜。\nほんまにお疲れさん！'
+  ];
+
+  let praiseTimer = null;
+  function showPraise() {
+    const msg = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+    const el = document.getElementById('praise');
+    document.getElementById('praise-msg').textContent = msg;
+    el.classList.add('show');
+    clearTimeout(praiseTimer);
+    praiseTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function showGrandPraise() {
+    const msg = GRAND_MSGS[Math.floor(Math.random() * GRAND_MSGS.length)];
+    document.getElementById('grand-msg').textContent = msg;
+    document.getElementById('grand').classList.add('show');
+  }
+  document.getElementById('grand-close').addEventListener('click', () => {
+    document.getElementById('grand').classList.remove('show');
+  });
+
+  function bindTask(task) {
+    const id = task.dataset.id;
+    if (state[id]) task.classList.add('done');
+    task.addEventListener('click', (e) => {
+      if (e.target.closest('.delete-btn')) return;
+      const wasNotDone = !task.classList.contains('done');
+      task.classList.toggle('done');
+      const isDone = task.classList.contains('done');
+      state[id] = isDone;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+      if (isDone && navigator.vibrate) navigator.vibrate(15);
+      if (wasNotDone && isDone) {
+        const doneAfter = document.querySelectorAll('.task.done').length;
+        if (doneAfter === getTotal()) {
+          setTimeout(showGrandPraise, 400);
+        } else {
+          showPraise();
+        }
+      }
+      update();
+    });
+  }
+
+  document.querySelectorAll('.task').forEach(task => bindTask(task));
+
+  // 追加ボタン
+  document.querySelectorAll('.add-task-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const section = btn.dataset.section;
+      const form = btn.parentElement.querySelector('.add-form[data-section="' + section + '"]');
+      btn.style.display = 'none';
+      form.classList.add('open');
+      form.querySelector('input').focus();
+    });
+  });
+
+  document.querySelectorAll('.add-form').forEach(form => {
+    const input = form.querySelector('input');
+    const submitBtn = form.querySelector('button');
+    const section = form.dataset.section;
+
+    function addCustomTask() {
+      const label = input.value.trim();
+      if (!label) return;
+      const id = 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      const ct = { id, label, section };
+      customTasks.push(ct);
+      try { localStorage.setItem(CUSTOM_TASKS_KEY, JSON.stringify(customTasks)); } catch(e) {}
+      const taskList = form.closest('.task-list');
+      const addBtn = taskList.querySelector('.add-task-btn');
+      const taskEl = createTaskElement(id, label, true);
+      taskList.insertBefore(taskEl, addBtn);
+      input.value = '';
+      document.getElementById('total-num').textContent = getTotal();
+      update();
+      input.focus();
+    }
+
+    submitBtn.addEventListener('click', addCustomTask);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); addCustomTask(); }
+      if (e.key === 'Escape') {
+        input.value = '';
+        form.classList.remove('open');
+        const btn = form.parentElement.querySelector('.add-task-btn[data-section="' + section + '"]');
+        btn.style.display = '';
+      }
+    });
+  });
+
+  function update() {
+    const total = getTotal();
+    const done = document.querySelectorAll('.task.done').length;
+    document.getElementById('done-num').textContent = done;
+    document.getElementById('total-num').textContent = total;
+    document.getElementById('bar').style.width = total ? (done/total*100) + '%' : '0%';
+  }
+  update();
+
+  // リセット（カスタムダイアログ。confirmはSafariで弾かれることがある）
+  const resetBtn = document.getElementById('reset');
+  const resetDialog = document.getElementById('reset-dialog');
+  const resetYes = document.getElementById('reset-yes');
+  const resetNo = document.getElementById('reset-no');
+
+  resetBtn.addEventListener('click', () => {
+    resetDialog.classList.add('show');
+  });
+  resetNo.addEventListener('click', () => {
+    resetDialog.classList.remove('show');
+  });
+  resetYes.addEventListener('click', () => {
+    state = {};
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+    document.querySelectorAll('.task').forEach(t => t.classList.remove('done'));
+    update();
+    resetDialog.classList.remove('show');
+  });
+  // 背景タップで閉じる
+  resetDialog.addEventListener('click', (e) => {
+    if (e.target === resetDialog) resetDialog.classList.remove('show');
+  });
+</script>
+</body>
+</html>
